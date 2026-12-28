@@ -1,3 +1,4 @@
+#include "ui/page_music.h"
 #include "dvr.h"
 
 #include <pthread.h>
@@ -45,18 +46,30 @@ void dvr_update_status() {
     pthread_mutex_unlock(&dvr_mutex);
 }
 
+// what the current video source wants, restored when music stops
+static bool line_out_wanted = false;
+
 void dvr_enable_line_out(bool enable) {
+    line_out_wanted = enable;
+    dvr_refresh_line_out();
+}
+
+void dvr_refresh_line_out(void) {
     char buf[128];
-    if (enable) {
+    if (music_player_active()) {
+        music_player_route();
+    } else if (line_out_wanted) {
         snprintf(buf, sizeof(buf), "%s out_on", AUDIO_SEL_SH);
         system_exec(buf);
         snprintf(buf, sizeof(buf), "%s out_linein_on", AUDIO_SEL_SH);
         system_exec(buf);
         snprintf(buf, sizeof(buf), "%s out_dac_off", AUDIO_SEL_SH);
         system_exec(buf);
+        music_player_apply_volume();
     } else {
         snprintf(buf, sizeof(buf), "%s out_off", AUDIO_SEL_SH);
         system_exec(buf);
+        music_player_apply_volume(); // clears any music boost
     }
 }
 

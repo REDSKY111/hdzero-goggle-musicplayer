@@ -1,3 +1,4 @@
+#include "ui/page_music.h"
 #include "page_playback.h"
 
 #include <ctype.h>
@@ -426,6 +427,7 @@ static void page_playback_exit() {
 }
 
 static void page_playback_enter() {
+    music_player_stop();
     const int ret = walk_sdcard();
     update_page();
 

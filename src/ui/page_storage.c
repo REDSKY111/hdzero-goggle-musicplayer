@@ -1,3 +1,4 @@
+#include "ui/page_music.h"
 #include "page_storage.h"
 
 #include <stdlib.h>
@@ -442,6 +443,7 @@ static lv_obj_t *page_storage_create(lv_obj_t *parent, panel_arr_t *arr) {
  * Main entry routine for this page.
  */
 static void page_storage_enter() {
+    music_player_stop();
     page_storage_cancel();
 }
 

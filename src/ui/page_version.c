@@ -1,3 +1,4 @@
+#include "ui/page_music.h"
 #include "page_version.h"
 
 #include <dirent.h>
@@ -1023,6 +1024,7 @@ static void reset_all_settings_reset_label_text() {
 }
 
 static void page_version_enter() {
+    music_player_stop();
     autoscan_filesystem = false;
     version_update_title();
 

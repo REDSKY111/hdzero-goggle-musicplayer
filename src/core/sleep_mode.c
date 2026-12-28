@@ -11,6 +11,7 @@
 #include "driver/rtc6715.h"
 #include "log/log.h"
 #include "ui/page_fans.h"
+#include "ui/page_music.h"
 
 static app_state_t previousState;
 static int fans_auto_mode_save;
@@ -24,6 +25,8 @@ void go_sleep() {
     LOGI("Entering sleep mode");
     previousState = g_app_state;
     app_state_push(APP_STATE_SLEEP);
+
+    music_player_stop();
 
     // Stop DVR
     dvr_cmd(DVR_STOP);

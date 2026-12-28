@@ -23,6 +23,7 @@
 #include "ui/page_headtracker.h"
 #include "ui/page_imagesettings.h"
 #include "ui/page_input.h"
+#include "ui/page_music.h"
 #include "ui/page_osd.h"
 #include "ui/page_playback.h"
 #include "ui/page_power.h"
@@ -49,7 +50,7 @@ static lv_obj_t *root_page;
  * To contain all menu pages.
  */
 
-#define PAGE_PACK_MAX_NUM 19
+#define PAGE_PACK_MAX_NUM 20
 
 static page_pack_t *page_packs[PAGE_PACK_MAX_NUM];
 static size_t page_packs_count = 0;
@@ -258,6 +259,10 @@ static void main_menu_create_entry(lv_obj_t *menu, lv_obj_t *section, page_pack_
     pp->page = pp->create(menu, &pp->p_arr);
 
     lv_obj_t *cont = lv_menu_cont_create(section);
+#if defined(HDZGOGGLE2)
+    // tighter rows so that all 20 entries fit on screen
+    lv_obj_set_style_pad_ver(cont, 9, 0);
+#endif
 
     pp->label = lv_label_create(cont);
     lv_label_set_text(pp->label, _lang(pp->name));
@@ -308,6 +313,7 @@ void main_menu_init(void) {
     }
     page_packs[page_packs_count++] = &pp_headtracker;
     page_packs[page_packs_count++] = &pp_playback;
+    page_packs[page_packs_count++] = &pp_music;
     page_packs[page_packs_count++] = &pp_storage;
     page_packs[page_packs_count++] = &pp_version;
     page_packs[page_packs_count++] = &pp_focus_chart;
