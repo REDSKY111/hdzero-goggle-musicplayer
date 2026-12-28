@@ -46,6 +46,9 @@ static void awdmx_configDmxChnAttr(AwdmxContext_t *dmxCtx, DEMUX_CHN_ATTR_S *dmx
     dmxChnAttr->mSourceUrl = NULL;
     dmxChnAttr->mFd = dmxCtx->srcFd;
     dmxChnAttr->mDemuxDisableTrack = DEMUX_DISABLE_SUBTITLE_TRACK;
+    if (dmxCtx->audioOnly) {
+        dmxChnAttr->mDemuxDisableTrack |= DEMUX_DISABLE_VIDEO_TRACK;
+    }
 }
 
 static ERRORTYPE awdmx_createClockChn(AwdmxContext_t *dmxCtx) {
@@ -128,7 +131,7 @@ static ERRORTYPE awdmx_createDemuxChn(AwdmxContext_t *dmxCtx) {
     }
 }
 
-AwdmxContext_t *awdmx_open(char *sFile, CB_onDmxEof cbOnEof, void *context) {
+static AwdmxContext_t *awdmx_openTracks(char *sFile, CB_onDmxEof cbOnEof, void *context, bool audioOnly) {
     AwdmxContext_t *dmxCtx = (AwdmxContext_t *)malloc(sizeof(AwdmxContext_t));
     ERRORTYPE ret;
     int nIndex = 0;
@@ -147,6 +150,7 @@ AwdmxContext_t *awdmx_open(char *sFile, CB_onDmxEof cbOnEof, void *context) {
     dmxCtx->audioNum = 0;
     dmxCtx->cbOnEof = cbOnEof;
     dmxCtx->cbOnEofContext = context;
+    dmxCtx->audioOnly = audioOnly;
 
     LOGD("open file");
     strcpy(dmxCtx->srcFile, sFile);
@@ -177,7 +181,7 @@ AwdmxContext_t *awdmx_open(char *sFile, CB_onDmxEof cbOnEof, void *context) {
     }
 
     nIndex = DemuxMediaInfo.mVideoIndex;
-    dmxCtx->videoNum = DemuxMediaInfo.mVideoNum;
+    dmxCtx->videoNum = audioOnly ? 0 : DemuxMediaInfo.mVideoNum;
     dmxCtx->width = DemuxMediaInfo.mVideoStreamInfo[nIndex].mWidth;
     dmxCtx->height = DemuxMediaInfo.mVideoStreamInfo[nIndex].mHeight;
     dmxCtx->codecType = DemuxMediaInfo.mVideoStreamInfo[nIndex].mCodecType;
@@ -224,6 +228,14 @@ AwdmxContext_t *awdmx_open(char *sFile, CB_onDmxEof cbOnEof, void *context) {
 failed:
     awdmx_close(dmxCtx);
     return NULL;
+}
+
+AwdmxContext_t *awdmx_open(char *sFile, CB_onDmxEof cbOnEof, void *context) {
+    return awdmx_openTracks(sFile, cbOnEof, context, false);
+}
+
+AwdmxContext_t *awdmx_open_audio(char *sFile, CB_onDmxEof cbOnEof, void *context) {
+    return awdmx_openTracks(sFile, cbOnEof, context, true);
 }
 
 void awdmx_close(AwdmxContext_t *dmxCtx) {

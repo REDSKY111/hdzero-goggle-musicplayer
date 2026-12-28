@@ -27,6 +27,7 @@ typedef struct
     DEMUX_CHN dmxChn;
     CLOCK_CHN clkChn;
 
+    bool audioOnly;
     int videoNum;
     uint16_t width;
     uint16_t height;
@@ -43,6 +44,8 @@ typedef struct
 } AwdmxContext_t;
 
 AwdmxContext_t *awdmx_open(char *sFile, CB_onDmxEof cbOnEof, void *context);
+// like awdmx_open(), but ignores any video track (e.g. MP3 cover art)
+AwdmxContext_t *awdmx_open_audio(char *sFile, CB_onDmxEof cbOnEof, void *context);
 void awdmx_close(AwdmxContext_t *dmxCtx);
 ERRORTYPE awdmx_start(AwdmxContext_t *dmxCtx);
 ERRORTYPE awdmx_pause(AwdmxContext_t *dmxCtx);

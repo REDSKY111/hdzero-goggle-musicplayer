@@ -32,3 +32,13 @@ void Display_720P90(int mode) {}
 void Display_720P60_50(int mode, uint8_t is_43) {}
 void Display_1080P30(int mode) {}
 #endif
+
+// Music playback needs the goggle's audio hardware
+bool music_start(const char *path) { return true; }
+void music_stop(void) {}
+void music_pause(bool pause) {}
+bool music_finished(void) { return false; }
+void music_get_time(int *position_ms, int *duration_ms) {
+    *position_ms = 0;
+    *duration_ms = 0;
+}
