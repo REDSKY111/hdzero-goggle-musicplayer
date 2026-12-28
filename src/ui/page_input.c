@@ -14,6 +14,7 @@
 
 #include "lang/language.h"
 #include "ui/page_fans.h"
+#include "ui/page_music.h"
 #include "ui/page_source.h"
 #include "ui/ui_image_setting.h"
 
@@ -43,6 +44,14 @@ typedef struct Action {
     } functionPtr;
 } action_t;
 
+// Stock firmware would crash on reading an action id it does not know from
+// [inputs], so the added actions are saved as "None" there. The real choice is
+// kept under [music].
+#define ACTION_SKIP_SONG 11
+#define ACTION_VOLUME    12
+#define ACTION_PAUSE     13
+#define ACTION_NONE      10
+
 /**
  * Compile-unit local variables, constants and fields
  */
@@ -64,6 +73,9 @@ static const action_t btnActions[] = {
     {.id = 7, .name = "Star DVR", .functionPtr = &dvr_star},
     {.id = 8, .name = "Toggle source", .functionPtr = &source_toggle},
     {.id = 9, .name = "Cycle source", .functionPtr = &source_cycle},
+    {.id = ACTION_VOLUME, .name = "Volume", .functionPtr = &music_player_volume_hud},
+    {.id = ACTION_SKIP_SONG, .name = "Skip song", .functionPtr = &music_player_next},
+    {.id = ACTION_PAUSE, .name = "Pause music", .functionPtr = &music_player_toggle_pause},
 };
 
 static const action_t rollerActions[] = {
@@ -135,6 +147,30 @@ static void update_inputs() {
     rbtn_double_click_callback = btnActionFromId(g_setting.inputs.right_double_click)->functionPtr.btnFunction;
 }
 
+static void save_button(const char *key, uint16_t id) {
+    char choice[48];
+    snprintf(choice, sizeof(choice), "btn_%s", key);
+    ini_putl("music", choice, id, SETTING_INI);
+    ini_putl("inputs", key, id >= ACTION_SKIP_SONG ? ACTION_NONE : id, SETTING_INI);
+}
+
+// Right long starts out as volume until something else is chosen here.
+static void load_button(const char *key, uint16_t *id) {
+    char choice[48];
+    snprintf(choice, sizeof(choice), "btn_%s", key);
+    const long saved = ini_getl("music", choice, -1, SETTING_INI);
+
+    if (saved < 0) {
+        snprintf(choice, sizeof(choice), "skip_%s", key); // written by an earlier version
+        if (!strcmp(key, "right_press"))
+            *id = ACTION_VOLUME;
+        else if (*id == ACTION_NONE && ini_getl("music", choice, 0, SETTING_INI))
+            *id = ACTION_SKIP_SONG;
+    } else if (*id == ACTION_NONE && saved >= ACTION_SKIP_SONG && saved <= ACTION_PAUSE) {
+        *id = saved;
+    }
+}
+
 /**
  * Accept the current selection and write the associated function pointer to
  * the global target variable.
@@ -149,23 +185,23 @@ static void accept_dropdown(lv_obj_t *obj) {
         switch (selectedRow) {
         case LEFT_SHORT:
             g_setting.inputs.left_click = btnActions[selectedOption].id;
-            ini_putl("inputs", "left_click", g_setting.inputs.left_click, SETTING_INI);
+            save_button("left_click", g_setting.inputs.left_click);
             break;
         case LEFT_LONG:
             g_setting.inputs.left_press = btnActions[selectedOption].id;
-            ini_putl("inputs", "left_press", g_setting.inputs.left_press, SETTING_INI);
+            save_button("left_press", g_setting.inputs.left_press);
             break;
         case RIGHT_SHORT:
             g_setting.inputs.right_click = btnActions[selectedOption].id;
-            ini_putl("inputs", "right_click", g_setting.inputs.right_click, SETTING_INI);
+            save_button("right_click", g_setting.inputs.right_click);
             break;
         case RIGHT_LONG:
             g_setting.inputs.right_press = btnActions[selectedOption].id;
-            ini_putl("inputs", "right_press", g_setting.inputs.right_press, SETTING_INI);
+            save_button("right_press", g_setting.inputs.right_press);
             break;
         case RIGHT_DOUBLE:
             g_setting.inputs.right_double_click = btnActions[selectedOption].id;
-            ini_putl("inputs", "right_double_click", g_setting.inputs.right_double_click, SETTING_INI);
+            save_button("right_double_click", g_setting.inputs.right_double_click);
             break;
         default:
             break;
@@ -202,7 +238,7 @@ static lv_obj_t *page_input_create(lv_obj_t *parent, panel_arr_t *arr) {
 
     char rollerOptionsStr[256] = "";
     build_options_string(rollerActions, ARRAY_SIZE(rollerActions), rollerOptionsStr);
-    char btnOptionsStr[256] = "";
+    char btnOptionsStr[512] = "";
     build_options_string(btnActions, ARRAY_SIZE(btnActions), btnOptionsStr);
 
     lv_obj_t *page = lv_menu_page_create(parent, NULL);
@@ -228,6 +264,12 @@ static lv_obj_t *page_input_create(lv_obj_t *parent, panel_arr_t *arr) {
     lv_obj_set_style_grid_row_dsc_array(content, row_dsc, 0);
 
     create_select_item(arr, content);
+
+    load_button("left_click", &g_setting.inputs.left_click);
+    load_button("left_press", &g_setting.inputs.left_press);
+    load_button("right_click", &g_setting.inputs.right_click);
+    load_button("right_press", &g_setting.inputs.right_press);
+    load_button("right_double_click", &g_setting.inputs.right_double_click);
 
     snprintf(buf, sizeof(buf), "%s:", _lang("Roller"));
     create_label_item(content, buf, 1, ROLLER, 1);

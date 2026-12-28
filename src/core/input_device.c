@@ -40,6 +40,7 @@
 #include "ui/page_fans.h"
 #include "ui/page_headtracker.h"
 #include "ui/page_imagesettings.h"
+#include "ui/page_music.h"
 #include "ui/page_playback.h"
 #include "ui/page_power.h"
 #include "ui/page_scannow.h"
@@ -360,7 +361,9 @@ void rbtn_click(right_button_t click_type) {
             submenu_right_button(false);
         break;
     case APP_STATE_VIDEO:
-        if (click_type == RIGHT_CLICK) {
+        if (click_type == RIGHT_CLICK && music_player_hud_active()) {
+            music_player_hud_close(); // only dismisses the volume bar
+        } else if (click_type == RIGHT_CLICK) {
             (*rbtn_click_callback)();
         } else if (click_type == RIGHT_LONG_PRESS) {
             (*rbtn_press_callback)();
@@ -400,7 +403,10 @@ static void roller_up(void) {
     } else if ((g_app_state == APP_STATE_SUBMENU_ITEM_FOCUSED)) {
         submenu_roller_no_selection_change(DIAL_KEY_UP);
     } else if (g_app_state == APP_STATE_VIDEO) {
-        (*roller_callback)(DIAL_KEY_UP);
+        if (music_player_hud_active())
+            music_player_hud_roll(DIAL_KEY_UP);
+        else
+            (*roller_callback)(DIAL_KEY_UP);
     } else if (g_app_state == APP_STATE_IMS) {
         ims_key(DIAL_KEY_UP);
     } else if (g_app_state == APP_STATE_OSD_ELEMENT_PREV) {
@@ -434,7 +440,10 @@ static void roller_down(void) {
     } else if ((g_app_state == APP_STATE_SUBMENU_ITEM_FOCUSED)) {
         submenu_roller_no_selection_change(DIAL_KEY_DOWN);
     } else if (g_app_state == APP_STATE_VIDEO) {
-        (*roller_callback)(DIAL_KEY_DOWN);
+        if (music_player_hud_active())
+            music_player_hud_roll(DIAL_KEY_DOWN);
+        else
+            (*roller_callback)(DIAL_KEY_DOWN);
     } else if (g_app_state == APP_STATE_IMS) {
         ims_key(DIAL_KEY_DOWN);
     } else if (g_app_state == APP_STATE_OSD_ELEMENT_PREV) {
