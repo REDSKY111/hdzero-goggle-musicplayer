@@ -262,6 +262,8 @@ static void main_menu_create_entry(lv_obj_t *menu, lv_obj_t *section, page_pack_
 #if defined(HDZGOGGLE2)
     // tighter rows so that all 20 entries fit on screen
     lv_obj_set_style_pad_ver(cont, 9, 0);
+#elif defined(HDZBOXPRO)
+    lv_obj_set_style_pad_ver(cont, 4, 0);
 #endif
 
     pp->label = lv_label_create(cont);

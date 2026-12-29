@@ -42,6 +42,53 @@
 #define DAC_UNITY       160
 #define HUD_TIMEOUT_MS  3000
 
+// Page layout in pixels. The BoxPro screen is 720p, the goggles draw the menu in 1080p.
+#if defined HDZBOXPRO
+#define PAGE_W     780
+#define PAGE_H     620
+#define BODY_W     700
+#define BODY_H     430
+#define LINE_W     640
+#define LINE_H     26
+#define LINE_FONT  &lv_font_montserrat_18
+#define HELP_FONT  &lv_font_montserrat_14
+#define VOLUME_Y   30
+#define END_Y      58
+#define END_H      42
+#define END_TEXT_Y 68
+#define END_TEXT_W 230
+#define END_TEXT_X 25
+#define DROP_X     270
+#define DROP_W     210
+#define DROP_H     38
+#define DROP_PAD   9
+#define LIST_Y     108
+#define HELP_Y     390
+#define HELP_TEXT  "Click: open/play/pause   Func: next   Hold Func: stop   Hold Enter: exit (keeps playing)"
+#else
+#define PAGE_W     1142
+#define PAGE_H     900
+#define BODY_W     960
+#define BODY_H     600
+#define LINE_W     900
+#define LINE_H     36
+#define LINE_FONT  &lv_font_montserrat_26
+#define HELP_FONT  &lv_font_montserrat_16
+#define VOLUME_Y   44
+#define END_Y      82
+#define END_H      60
+#define END_TEXT_Y 94
+#define END_TEXT_W 320
+#define END_TEXT_X 30
+#define DROP_X     370
+#define DROP_W     320
+#define DROP_H     52
+#define DROP_PAD   12
+#define LIST_Y     150
+#define HELP_Y     520
+#define HELP_TEXT  "Click: open/play/pause   Func: next   Hold Func: stop   Hold dial: exit (keeps playing)"
+#endif
+
 typedef struct {
     char *name;
     bool is_dir;
@@ -427,10 +474,10 @@ static void open_folder(const char *name) {
 
 static lv_obj_t *create_line(lv_obj_t *parent, int y) {
     lv_obj_t *label = lv_label_create(parent);
-    lv_obj_set_style_text_font(label, &lv_font_montserrat_26, 0);
+    lv_obj_set_style_text_font(label, LINE_FONT, 0);
     lv_obj_set_style_text_color(label, lv_color_make(255, 255, 255), 0);
     lv_label_set_long_mode(label, LV_LABEL_LONG_DOT);
-    lv_obj_set_size(label, 900, 36);
+    lv_obj_set_size(label, LINE_W, LINE_H);
     lv_obj_set_pos(label, 10, y);
     lv_label_set_text(label, "");
     return label;
@@ -440,35 +487,35 @@ static lv_obj_t *page_music_create(lv_obj_t *parent, panel_arr_t *arr) {
     char buf[64];
     lv_obj_t *page = lv_menu_page_create(parent, NULL);
     lv_obj_clear_flag(page, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_size(page, 1142, 900);
+    lv_obj_set_size(page, PAGE_W, PAGE_H);
     lv_obj_add_style(page, &style_subpage, LV_PART_MAIN);
     lv_obj_set_style_pad_top(page, 46, 0);
 
     lv_obj_t *section = lv_menu_section_create(page);
     lv_obj_add_style(section, &style_submenu, LV_PART_MAIN);
-    lv_obj_set_size(section, 1142, 894);
+    lv_obj_set_size(section, PAGE_W, PAGE_H - 6);
 
     snprintf(buf, sizeof(buf), "%s:", _lang("Music"));
     create_text(NULL, section, false, buf, LV_MENU_ITEM_BUILDER_VARIANT_2);
 
     lv_obj_t *cont = lv_obj_create(section);
-    lv_obj_set_size(cont, 960, 600);
+    lv_obj_set_size(cont, BODY_W, BODY_H);
     lv_obj_clear_flag(cont, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_add_style(cont, &style_context, LV_PART_MAIN);
 
     label_status = create_line(cont, 0);
-    label_volume = create_line(cont, 44);
+    label_volume = create_line(cont, VOLUME_Y);
 
     end_highlight = lv_obj_create(cont);
-    lv_obj_set_size(end_highlight, 900, 60);
-    lv_obj_set_pos(end_highlight, 0, 82);
+    lv_obj_set_size(end_highlight, LINE_W, END_H);
+    lv_obj_set_pos(end_highlight, 0, END_Y);
     lv_obj_clear_flag(end_highlight, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_add_style(end_highlight, &style_select, LV_PART_MAIN);
     lv_obj_add_flag(end_highlight, LV_OBJ_FLAG_HIDDEN);
 
-    label_end = create_line(cont, 94);
-    lv_obj_set_pos(label_end, 30, 94);
-    lv_obj_set_width(label_end, 320);
+    label_end = create_line(cont, END_TEXT_Y);
+    lv_obj_set_pos(label_end, END_TEXT_X, END_TEXT_Y);
+    lv_obj_set_width(label_end, END_TEXT_W);
     snprintf(buf, sizeof(buf), "%s:", _lang("When playlist ends"));
     lv_label_set_text(label_end, buf);
 
@@ -477,16 +524,16 @@ static lv_obj_t *page_music_create(lv_obj_t *parent, panel_arr_t *arr) {
     lv_dropdown_set_options(end_dropdown, buf);
     lv_obj_set_style_text_font(end_dropdown, UI_PAGE_TEXT_FONT, 0);
     lv_obj_set_style_shadow_width(end_dropdown, 0, 0);
-    lv_obj_set_style_pad_top(end_dropdown, 12, 0);
-    lv_obj_set_size(end_dropdown, 320, 52);
-    lv_obj_set_pos(end_dropdown, 370, 86);
+    lv_obj_set_style_pad_top(end_dropdown, DROP_PAD, 0);
+    lv_obj_set_size(end_dropdown, DROP_W, DROP_H);
+    lv_obj_set_pos(end_dropdown, DROP_X, END_Y + 4);
 
     for (int i = 0; i < ROWS; i++)
-        label_rows[i] = create_line(cont, 150 + i * 36);
+        label_rows[i] = create_line(cont, LIST_Y + i * LINE_H);
 
-    lv_obj_t *help = create_line(cont, 520);
-    lv_obj_set_style_text_font(help, &lv_font_montserrat_16, 0);
-    lv_label_set_text(help, _lang("Click: open/play/pause   Func: next   Hold Func: stop   Hold dial: exit (keeps playing)"));
+    lv_obj_t *help = create_line(cont, HELP_Y);
+    lv_obj_set_style_text_font(help, HELP_FONT, 0);
+    lv_label_set_text(help, _lang(HELP_TEXT));
     return page;
 }
 
